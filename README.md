@@ -1,20 +1,16 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# shay-elbaz.com
 
-# Run and deploy your AI Studio app
+Scroll-driven 3D portfolio. Vite, React, TypeScript, React Three Fiber, GSAP.
 
-This contains everything you need to run your app locally.
+```bash
+npm install
+npm run dev
+npm run build
+```
 
-View your app in AI Studio: https://ai.studio/apps/4ee1c5f7-7721-471b-bbf6-f96fbbfc574a
+- `src/content.ts`: all text and links
+- `src/timeline.ts`: the single scroll timeline that drives camera, phone and text
+- `src/phone.ts`, `src/screen.ts`: the procedural phone and what its screen shows
+- `src/Scene.tsx`: lights and per-frame updates
 
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Merging to `main` publishes the site through Netlify.

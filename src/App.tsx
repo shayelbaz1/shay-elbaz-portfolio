@@ -1,92 +1,207 @@
-import { motion } from "motion/react";
-import { Code2 } from "lucide-react";
-import { DATA } from "./constants/data";
-import { Hero } from "./components/Hero";
-import { ExperienceSection } from "./components/ExperienceSection";
-import { ProjectsSection } from "./components/ProjectsSection";
-import { Sidebar } from "./components/Sidebar";
-import { BackgroundBlobs, SectionHeading, Spotlight, WhatsAppIcon } from "./components/Shared";
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Lenis from 'lenis'
+import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { contact, education, jobs, languages, person, project, skills, summary, wacue } from './content'
+import { buildTimeline, HEIGHTS, type SectionId } from './timeline'
+
+gsap.registerPlugin(ScrollTrigger)
+const Scene = lazy(() => import('./Scene'))
+
+/** The static page is used for reduced motion, missing WebGL and very short windows (phones held sideways). */
+const STATIC_QUERY = '(prefers-reduced-motion: reduce), (max-height: 479px)'
+function hasWebGL() {
+  try {
+    return !!document.createElement('canvas').getContext('webgl2')
+  } catch {
+    return false
+  }
+}
+
+class Boundary extends Component<{ onError: () => void; children: ReactNode }> {
+  state = { failed: false }
+  static getDerivedStateFromError = () => ({ failed: true })
+  componentDidCatch() { this.props.onError() }
+  render() { return this.state.failed ? null : this.props.children }
+}
+
+function Section({ id, label, children }: { id: SectionId; label: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-label={label} style={{ '--h': HEIGHTS[id] } as CSSProperties}>
+      {children}
+    </section>
+  )
+}
 
 export default function App() {
-  return (
-    <div className="min-h-screen bg-[#050505] text-[#e5e5e5] font-sans selection:bg-teal-500/30 selection:text-teal-200 overflow-x-hidden">
-      <BackgroundBlobs />
-      <Spotlight />
+  const root = useRef<HTMLDivElement>(null)
+  const labels = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+  const [webgl, setWebgl] = useState(hasWebGL)
+  const [calm, setCalm] = useState(() => matchMedia(STATIC_QUERY).matches)
+  const animated = webgl && !calm
 
-      <div className="relative z-20">
-        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#050505]/95 to-transparent pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 py-6 lg:py-8">
-          <motion.nav
-            initial={{ opacity: 0, y: -18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.75, ease: "easeOut" }}
-            className="flex flex-wrap items-center justify-between gap-4"
-          >
-            <span className="text-sm font-black tracking-[0.45em] uppercase text-white/75">Shay Elbaz</span>
-            <div className="hidden md:flex items-center gap-8 text-sm text-white/60 font-medium">
-              <a href="#experience" className="transition hover:text-white">Experience</a>
-              <a href="#projects" className="transition hover:text-white">Projects</a>
-              <a href="#contact" className="transition hover:text-white">Contact</a>
-            </div>
-            <a
-              href="https://docs.google.com/document/d/1dgApG8ZGOjg9J3u485PrWST9NO8w6S9QlqImvhsLL2c"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full bg-gradient-to-r from-teal-400 to-cyan-400 px-5 py-3 text-sm font-semibold text-black shadow-xl shadow-teal-400/20 transition hover:opacity-90"
-            >
-              View CV
-            </a>
-          </motion.nav>
+  useLayoutEffect(() => {
+    const mq = matchMedia(STATIC_QUERY)
+    const onChange = () => setCalm(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!animated) return
+    const lenis = new Lenis({ autoRaf: false, anchors: true, lerp: 0.11 })
+    const raf = (t: number) => lenis.raf(t * 1000)
+    lenis.on('scroll', ScrollTrigger.update)
+    gsap.ticker.add(raf)
+    gsap.ticker.lagSmoothing(0)
+
+    const mm = gsap.matchMedia(root)
+    const build = (mobile: boolean) => () => {
+      ScrollTrigger.create({
+        animation: buildTimeline(root.current!, mobile),
+        trigger: 'main', start: 'top top', end: 'bottom bottom', scrub: true,
+      })
+    }
+    // Must match the breakpoint in style.css.
+    mm.add('(max-width: 799px), (max-aspect-ratio: 1/1)', build(true))
+    mm.add('(min-width: 800px) and (min-aspect-ratio: 1001/1000)', build(false))
+    return () => {
+      mm.revert()
+      gsap.ticker.remove(raf)
+      lenis.destroy()
+    }
+  }, [animated])
+
+  let word = 0
+  return (
+    <div ref={root} className={animated ? 'animated' : 'static'}>
+      <a className="skip" href="#about">Skip to content</a>
+      <header>
+        <a href="#top" className="brand">{person.first} {person.last}</a>
+        <nav aria-label="Main">
+          <a href="#about" className="wide">About</a>
+          <a href="#skills">Skills</a>
+          <a href="#experience"><span className="wide">Experience</span><span className="narrow">Work</span></a>
+          <a href="#project" className="wide">Projects</a>
+          <a href="#contact" className="cta">Contact</a>
+        </nav>
+      </header>
+
+      {animated && (
+        <div className="stage" data-ready={ready}>
+          <Boundary onError={() => setWebgl(false)}>
+            <Suspense fallback={null}>
+              <Scene labels={labels} onReady={() => setReady(true)} />
+            </Suspense>
+          </Boundary>
         </div>
+      )}
+      <div className="labels" ref={labels} aria-hidden>
+        {skills.map((s) => <span key={s.layer}><i /><b>{s.layer}</b></span>)}
       </div>
 
-      <Hero />
-
-      <main className="max-w-7xl mx-auto px-6 pb-32 pt-16 lg:pb-40 lg:pt-24 relative z-10">
-        <div className="grid grid-cols-1 xl:grid-cols-[1.35fr_0.65fr] gap-16 xl:gap-24">
-          <div className="space-y-28">
-            <section id="summary">
-              <SectionHeading icon={Code2} title="Professional Summary" />
-              <div className="glass rounded-[2.5rem] border border-white/10 p-10 shadow-[0_30px_120px_rgba(0,0,0,0.25)]">
-                <p className="text-xl lg:text-2xl text-white/80 leading-relaxed tracking-tight">
-                  {DATA.summary}
-                </p>
-              </div>
-            </section>
-
-            <ExperienceSection />
-            <ProjectsSection />
+      <main>
+        <Section id="top" label="Introduction">
+          <div className="panel behind">
+            <h1 data-hero-out>
+              <span>{person.first}</span> <span>{person.last}</span>
+            </h1>
           </div>
+          <div className="panel hero">
+            <p className="role" data-hero-out>{person.title}<br />{person.focus}</p>
+            <p className="place" data-hero-out>{person.location}</p>
+          </div>
+          <img className="still" src="/still-hero.webp" alt="Portrait of Shay Elbaz on a phone screen" width="608" height="1200" />
+        </Section>
 
-          <Sidebar />
-        </div>
+        <Section id="about" label="Summary">
+          <div className="panel left">
+            <h2 className="sr">Summary</h2>
+            {summary.map((p, i) => (
+              <p key={i} className={i ? 'body-l' : 'statement'}>
+                {p.split(' ').map((w) => <span key={word++}><span data-word>{w}</span> </span>)}
+              </p>
+            ))}
+          </div>
+        </Section>
+
+        <Section id="skills" label="Skills">
+          <div className="panel left">
+            <div className="steps">
+              <h2 className="sr">Skills</h2>
+              {skills.map((s) => (
+                <article key={s.title} data-skill>
+                  <p className="layer">{s.layer}</p>
+                  <h3>{s.title}</h3>
+                  <ul className="skills">{s.items.map((x) => <li key={x}>{x}</li>)}</ul>
+                </article>
+              ))}
+            </div>
+          </div>
+          <img className="still" src="/still-layers.webp" alt="" width="1200" height="1168" loading="lazy" />
+        </Section>
+
+        <Section id="experience" label="Experience">
+          <div className="panel right">
+            <div className="steps">
+              <h2 className="sr">Experience</h2>
+              {jobs.map((j) => (
+                <article key={j.company} data-job>
+                  <h3>{j.company}</h3>
+                  <p className="meta"><strong>{j.role}</strong><span>{j.years}</span></p>
+                  <ul className="points">{j.points.map((p) => <li key={p}>{p}</li>)}</ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        <Section id="project" label="Project: Shavve">
+          <div className="panel left">
+            <h2 data-rise="0">{project.name}</h2>
+            <p className="meta" data-rise="1"><strong>{project.kind}</strong></p>
+            <p className="body-l" data-rise="2">{project.text}</p>
+            <p className="note" data-rise="3">{project.note}</p>
+          </div>
+        </Section>
+
+        <Section id="wacue" label="Project: WaCue">
+          <div className="panel right">
+            <h2 data-rise="0">{wacue.name}</h2>
+            <p className="meta" data-rise="1"><strong>{wacue.kind}</strong></p>
+            <p className="body-l" data-rise="2">{wacue.text}</p>
+            <p data-rise="3"><a className="button" href={wacue.link} target="_blank" rel="noreferrer">View on the Chrome Web Store</a></p>
+            <p className="note" data-rise="4">{wacue.note}</p>
+          </div>
+        </Section>
+
+        <Section id="education" label="Education and languages">
+          <div className="panel right">
+            <h2 className="small" data-rise="0">Education</h2>
+            <dl data-rise="1">
+              {education.map((e) => <div key={e.name}><dt>{e.name}<small>{e.place}</small></dt><dd>{e.years}</dd></div>)}
+            </dl>
+            <h2 className="small" data-rise="2">Languages</h2>
+            <dl data-rise="3">
+              {languages.map((l) => <div key={l.name}><dt>{l.name}</dt><dd>{l.level}</dd></div>)}
+            </dl>
+          </div>
+        </Section>
+
+        <Section id="contact" label="Contact">
+          <div className="panel left">
+            <h2 className="sr">Contact</h2>
+            <ul className="links" data-rise="0">
+              <li><a href={`mailto:${contact.email}`}>Email<small>{contact.email}</small></a></li>
+              <li><a href={`https://wa.me/${contact.phone.slice(1)}`} target="_blank" rel="noreferrer">WhatsApp<small>Send a message</small></a></li>
+              <li><a href={`tel:${contact.phone}`}>Phone<small>{contact.phoneLabel}</small></a></li>
+              <li><a href={contact.linkedin} target="_blank" rel="noreferrer">LinkedIn<small>in/Shay-Elbaz</small></a></li>
+              <li><a href={contact.github} target="_blank" rel="noreferrer">GitHub<small>ShayElbaz1</small></a></li>
+            </ul>
+          </div>
+        </Section>
       </main>
-
-      <footer className="max-w-7xl mx-auto px-6 pb-16 text-center">
-        <div className="inline-flex items-center gap-4 px-7 py-3 bg-white/5 border border-white/10 rounded-full text-[11px] font-black uppercase tracking-[0.45em] text-white/30">
-          Built with precision by Shay Elbaz • 2026
-        </div>
-      </footer>
-
-      <motion.a
-        initial={{ opacity: 0, scale: 0.5, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        whileHover={{ scale: 1.05, translateY: -5 }}
-        whileTap={{ scale: 0.95 }}
-        href={`https://wa.me/972542040604?text=${encodeURIComponent("Hi Shay elbaz, i came from your website, i would be happy to get more details.")}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-8 right-8 z-[100] h-16 min-w-[64px] bg-[#25D366] text-white rounded-[2rem] shadow-2xl shadow-green-500/20 group flex items-center justify-center overflow-hidden transition-all duration-500 ease-in-out cursor-pointer hover:px-6"
-      >
-        <div className="flex items-center gap-0 group-hover:gap-3 transition-all duration-500">
-          <div className="w-10 h-10 flex items-center justify-center shrink-0">
-            <WhatsAppIcon className="w-full h-full relative z-10" />
-          </div>
-          <span className="max-w-0 opacity-0 group-hover:max-w-[200px] group-hover:opacity-100 transition-all duration-500 ease-in-out font-black text-xs lg:text-sm uppercase tracking-widest whitespace-nowrap overflow-hidden">
-            Chat on WhatsApp
-          </span>
-        </div>
-      </motion.a>
     </div>
-  );
+  )
 }
