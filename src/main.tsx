@@ -1,10 +1,8 @@
-import {StrictMode} from 'react';
-import {createRoot} from 'react-dom/client';
-import App from './App.tsx';
-import './index.css';
+import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource-variable/hanken-grotesk/index.css'
+import '@fontsource-variable/jetbrains-mono/index.css'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './style.css'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+createRoot(document.getElementById('root')!).render(<App />)
