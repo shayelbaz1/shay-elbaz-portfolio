@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { jobs } from './content'
+import { content } from './content'
+import { SIDE } from './lang'
 import { drawScreen, SCREEN_H, SCREEN_W } from './screen'
 import { CHIP_Y, type Rig } from './timeline'
 
@@ -158,7 +159,7 @@ function drawBoard(c: Ctx) {
 
 function drawChip(c: Ctx, i: number) {
   const [w, h] = [1024, 640]
-  const job = jobs[i]
+  const job = content.jobs[i]
   c.fillStyle = '#000'
   c.fillRect(0, 0, w, h)
   c.fillStyle = '#fff'
@@ -440,9 +441,9 @@ export function createPhone() {
       const on = lights[layer]
       const lift = on * r.explode * r.dim * (1 - r.away)
       const drift = Math.sin(time * 0.5 + i * 1.3) * 0.05 * r.explode * r.idle
-      obj.position.set(-0.3 * lift, -0.5 * lift, z + spread * r.explode + drift)
+      obj.position.set(-0.3 * lift * SIDE, -0.5 * lift, z + spread * r.explode + drift)
       if (layer === 0) {
-        obj.position.x -= r.away * 4.5
+        obj.position.x -= r.away * 4.5 * SIDE
         obj.position.z += r.away * 1.5
       }
       const level = 1 - r.dim * 0.5 * Math.max(0, peak - on)

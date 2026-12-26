@@ -1,4 +1,5 @@
 import gsap from 'gsap'
+import { SIDE } from './lang'
 
 /**
  * One timeline drives phone, camera and text. Its time unit is 1% of viewport
@@ -73,15 +74,22 @@ const POSES: Pose[] = [
   [END, { ry: -0.1, rz: 0 }],
 ]
 
+/** Right-to-left pages use the mirror image of every pose. */
+const mirror = (p: Partial<Rig>) => {
+  const out = { ...p }
+  for (const k of ['sx', 'ry', 'rz'] as const) if (out[k] !== undefined) out[k] *= SIDE
+  return out
+}
+
 /** Builds the paused master timeline against the live DOM. Reverting is handled by gsap.matchMedia. */
 export function buildTimeline(root: HTMLElement, mobile: boolean) {
-  Object.assign(rig, INITIAL, POSES[0][1], mobile ? POSES[0][2] : null)
+  Object.assign(rig, INITIAL, mirror({ ...POSES[0][1], ...(mobile ? POSES[0][2] : null) }))
   const q = (sel: string) => Array.from(root.querySelectorAll<HTMLElement>(sel))
   const tl = gsap.timeline({ defaults: { ease: 'none' } })
 
   let prev = 0
   for (const [time, desktop, m] of POSES.slice(1)) {
-    tl.to(rig, { ...desktop, ...(mobile ? m : null), duration: time - prev, ease: 'sine.inOut' }, prev)
+    tl.to(rig, { ...mirror({ ...desktop, ...(mobile ? m : null) }), duration: time - prev, ease: 'sine.inOut' }, prev)
     prev = time
   }
 
