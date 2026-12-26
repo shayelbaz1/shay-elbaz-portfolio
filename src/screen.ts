@@ -196,6 +196,55 @@ function chat(c: Ctx, k: number) {
   c.beginPath(); c.moveTo(472, 1074); c.lineTo(504, 1094); c.lineTo(472, 1114); c.closePath(); c.fill()
 }
 
+const klilIcon = new Image()
+klilIcon.src = '/klil.webp'
+
+/** Klil at work: memory is full, two idle apps get ticked and closed, the gauge drops. */
+function memory(c: Ctx, k: number) {
+  const TEAL = '#2cc5b0'
+  const WARN = '#f2963c'
+  const step = (from: number, len = 0.12) => ease((k - from) / len)
+  const body = (s: string, x: number, y: number, fill = INK, align: CanvasTextAlign = 'left') =>
+    text(c, s, x, y, '500 28px "Hanken Grotesk Variable", sans-serif', fill, align)
+  const pressed = step(0.55, 0.08)
+  const freed = step(0.62, 0.3)
+  if (klilIcon.complete && klilIcon.naturalWidth) c.drawImage(klilIcon, 36, 96, 84, 84)
+  text(c, 'Klil', 136, 152, `700 40px ${WIDE}`)
+  // gauge
+  const used = 7.4 - 2.9 * freed
+  const col = freed > 0.5 ? TEAL : WARN
+  const from = Math.PI * 0.8
+  const sweep = Math.PI * 1.4
+  c.lineCap = 'round'
+  c.lineWidth = 34
+  c.strokeStyle = '#26292e'
+  c.beginPath(); c.arc(280, 402, 164, from, from + sweep); c.stroke()
+  c.strokeStyle = col
+  c.beginPath(); c.arc(280, 402, 164, from, from + sweep * (used / 8) * step(0, 0.2)); c.stroke()
+  c.lineCap = 'butt'
+  text(c, used.toFixed(1), 280, 424, `800 92px ${WIDE}`, INK, 'center')
+  body('of 8 GB used', 280, 472, '#a9abb0', 'center')
+  text(c, freed > 0.5 ? 'Running light' : 'Under pressure', 280, 566, `500 26px ${MONO}`, col, 'center')
+  // apps; the ticked ones fade out when their memory is released
+  ;([['Photos', '3.1 GB'], ['Preview', '2.4 GB', 0.3], ['Music', '0.9 GB'], ['Notes', '0.5 GB', 0.4]] as [string, string, number?][]).forEach(([name, size, at], i) => {
+    const y = 612 + i * 100
+    const on = at ? step(at, 0.08) : 0
+    c.globalAlpha = at ? 1 - freed * 0.72 : 1
+    box(c, 40, y, 480, 86, 26, '#17191c', on > 0.5 ? TEAL : undefined)
+    box(c, 62, y + 24, 38, 38, 11, on > 0.5 ? TEAL : '#33363c')
+    if (on > 0.5) {
+      c.strokeStyle = BG
+      c.lineWidth = 6
+      c.beginPath(); c.moveTo(71, y + 44); c.lineTo(79, y + 52); c.lineTo(92, y + 35); c.stroke()
+    }
+    body(name, 124, y + 53)
+    body(at && freed > 0.5 ? 'Closed' : size, 496, y + 53, '#a9abb0', 'right')
+  })
+  c.globalAlpha = 1
+  box(c, 40, 1042, 480, 104, 34, pressed > 0.5 ? TEAL : INK)
+  text(c, freed > 0.95 ? '2.9 GB freed' : 'Free memory', 280, 1107, `700 34px ${WIDE}`, BG, 'center')
+}
+
 function hello(c: Ctx, p: number) {
   c.fillStyle = HOT
   c.fillRect(0, 0, SCREEN_W, SCREEN_H)
@@ -211,13 +260,14 @@ const VIEWS = [
   (c: Ctx, r: Rig) => wireframe(c, r.build),
   (c: Ctx, r: Rig) => app(c, r.app),
   (c: Ctx, r: Rig) => chat(c, r.chat),
+  (c: Ctx, r: Rig) => memory(c, r.free),
   (c: Ctx, r: Rig) => hello(c, r.power),
 ]
 
 let last = ''
 /** Returns true when the canvas changed and the texture needs uploading. */
 export function drawScreen(c: Ctx, r: Rig, boot: number) {
-  const key = [r.screen, r.build, r.app, r.chat, r.power, boot, +loaded(), +icon.complete].map((n) => n.toFixed(3)).join()
+  const key = [r.screen, r.build, r.app, r.chat, r.free, r.power, boot, +loaded(), +icon.complete, +klilIcon.complete].map((n) => n.toFixed(3)).join()
   if (key === last) return false
   last = key
   const i = Math.min(VIEWS.length - 1, Math.floor(r.screen))
