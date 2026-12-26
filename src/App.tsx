@@ -2,7 +2,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { contact, education, jobs, languages, person, project, skills, summary, wacue } from './content'
+import { contact, education, jobs, klil, languages, person, project, skills, summary, wacue } from './content'
 import { buildTimeline, HEIGHTS, type SectionId } from './timeline'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -173,6 +173,16 @@ export default function App() {
             <p className="body-l" data-rise="2">{wacue.text}</p>
             <p data-rise="3"><a className="button" href={wacue.link} target="_blank" rel="noreferrer">View on the Chrome Web Store</a></p>
             <p className="note" data-rise="4">{wacue.note}</p>
+          </div>
+        </Section>
+
+        <Section id="klil" label="Project: Klil">
+          <div className="panel left">
+            <h2 data-rise="0">{klil.name}</h2>
+            <p className="meta" data-rise="1"><strong>{klil.kind}</strong></p>
+            <p className="body-l" data-rise="2">{klil.text}</p>
+            <p data-rise="3"><a className="button" href={klil.link} target="_blank" rel="noreferrer">Visit the Klil site</a></p>
+            <p className="note" data-rise="4">{klil.note}</p>
           </div>
         </Section>
 

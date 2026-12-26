@@ -4,7 +4,7 @@ import gsap from 'gsap'
  * One timeline drives phone, camera and text. Its time unit is 1% of viewport
  * height scrolled, so section heights and animation times share one scale.
  */
-export const HEIGHTS = { top: 160, about: 180, skills: 380, experience: 380, project: 220, wacue: 240, education: 180, contact: 150 }
+export const HEIGHTS = { top: 160, about: 180, skills: 380, experience: 380, project: 220, wacue: 240, klil: 240, education: 180, contact: 150 }
 export type SectionId = keyof typeof HEIGHTS
 
 let acc = 0
@@ -28,11 +28,12 @@ export const rig = {
   dim: 0, // how far non-highlighted layers fall back
   trace: 0, // light pulse along the circuit trace, 0..1
   c0: 0, c1: 0, c2: 0, // chips lit
-  screen: 0, // 0 home, 1 wireframe, 2 app, 3 chat, 4 contact
+  screen: 0, // 0 home, 1 wireframe, 2 app, 3 chat, 4 memory, 5 contact
   power: 1,
   build: 0, // wireframe assembly
   app: 0, // app scroll
   chat: 0, // chat conversation
+  free: 0, // memory being freed
   idle: 1,
 }
 export type Rig = typeof rig
@@ -62,10 +63,12 @@ const POSES: Pose[] = [
   [S.project + 120, { ry: -0.22, rz: 0.02, app: 1 }],
   [S.wacue, { dist: 7, rx: -0.04, ry: 0.4, rz: -0.04, sx: -0.45, sy: 0.1, screen: 3 }, { dist: 15, sx: 0.1, sy: 0.47 }],
   [S.wacue + 135, { ry: 0.2, rz: -0.01 }],
+  [S.klil, { dist: 7, rx: -0.04, ry: -0.42, rz: 0.05, sx: 0.47, sy: 0.1, screen: 4 }, { dist: 15, sx: -0.1, sy: 0.42 }],
+  [S.klil + 135, { ry: -0.2, rz: 0.02 }],
   [S.education, { dist: 14.5, rx: -0.5, ry: 0.85, rz: 0.16, sx: -0.42, sy: 0, fz: 0, explode: 1.1, power: 0.3, l0: 0, dim: 0, idle: 1 }, { dist: 21, sx: 0, sy: 0.42 }],
   [S.education + 80, { ry: 0.62, rz: 0.08 }],
   // Assembled and switched on by the time a "Contact" link lands here.
-  [S.contact - 28, { dist: 7.6, rx: 0.04, ry: -0.42, rz: 0.05, sx: 0.45, sy: -0.05, explode: 0, screen: 4, power: 0.05 }, { dist: 12, sx: 0, sy: 0.3 }],
+  [S.contact - 28, { dist: 7.6, rx: 0.04, ry: -0.42, rz: 0.05, sx: 0.45, sy: -0.05, explode: 0, screen: 5, power: 0.05 }, { dist: 12, sx: 0, sy: 0.3 }],
   [S.contact, { ry: -0.3, power: 1 }],
   [END, { ry: -0.1, rz: 0 }],
 ]
@@ -95,6 +98,7 @@ export function buildTimeline(root: HTMLElement, mobile: boolean) {
 
   // Starts on the way in, so the chat is never empty when a reader arrives.
   tl.to(rig, { chat: 1, duration: 150 }, S.wacue - 35)
+  tl.to(rig, { free: 1, duration: 150 }, S.klil - 35)
 
   const show = (el: HTMLElement, at: number, y = 40) =>
     tl.fromTo(el, { opacity: 0, y }, { opacity: 1, y: 0, duration: 22, ease: 'power2.out' }, at)

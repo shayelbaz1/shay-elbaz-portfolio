@@ -67,6 +67,14 @@ export const wacue = {
   note: 'The chat shown is an original illustration, not a real conversation.',
 }
 
+export const klil = {
+  name: 'Klil',
+  kind: 'Mac menu bar app',
+  text: 'Designed, built and launched independently in Swift. It shows which apps are slowing a Mac down and frees memory without a restart. Free and open source, in Hebrew and English.',
+  link: 'https://shayelbaz1.github.io/klil/en/',
+  note: 'The screen shown is an original illustration with made-up data. Klil runs on macOS.',
+}
+
 export const education = [
   { name: 'B.Sc. Computer Science', place: 'Ashkelon Academic College', years: '2016–2019' },
   { name: 'Full Stack Bootcamp', place: 'Coding Academy', years: '2020' },
