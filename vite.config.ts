@@ -11,5 +11,5 @@ export default defineConfig({
     },
   ],
   // The three.js chunk is lazy-loaded after first paint, so its size is expected.
-  build: { chunkSizeWarningLimit: 1200 },
+  build: { chunkSizeWarningLimit: 1200, rolldownOptions: { input: ['index.html', 'he/index.html'] } },
 })

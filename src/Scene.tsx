@@ -2,6 +2,7 @@ import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
+import { SIDE } from './lang'
 import { createPhone, H, W } from './phone'
 import { rig } from './timeline'
 
@@ -59,8 +60,8 @@ function Phone({ labels }: { labels: RefObject<HTMLDivElement | null> }) {
     if (visible > 0.6) {
       s.updateWorldMatrix(true, true)
       labelEls.forEach((el, i) => {
-        v.set(W / 2, -H / 2 + 0.12, 0).applyMatrix4(phone.layers[i].matrixWorld).project(cam)
-        el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)`
+        v.set((W / 2) * SIDE, -H / 2 + 0.12, 0).applyMatrix4(phone.layers[i].matrixWorld).project(cam)
+        el.style.transform = `translate(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px)${SIDE < 0 ? ' translateX(-100%)' : ''}`
         el.style.setProperty('--on', strength[i].toFixed(3))
       })
     }
